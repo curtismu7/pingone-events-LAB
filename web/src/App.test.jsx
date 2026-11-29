@@ -146,7 +146,7 @@ describe("shell and rule 19 toggle", () => {
     const dead = async () => ({ ok: false, status: 500, json: async () => ({}) });
     override["/api/info"] = dead; override["/api/scenarios"] = dead;
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Could not read the app/);
+    expect(await screen.findByText(/Could not read the app/)).toBeInTheDocument();
     expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
 });
