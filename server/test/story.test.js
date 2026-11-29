@@ -46,6 +46,17 @@ test('the story uses its cast: each vertical changes the names in the lessons, a
 
 // Old brands that must never show in the airline run (the three older packs, and the earlier airline name). The packs themselves may name them.
 const RETIRED = /Northwind|Fabrikam|Contoso|Harbor|Vellum|Meridian Air|orders-agent|claims-agent|payments-agent/i;
+test('the page intro (shown under the page title) names the customer: AirGuard Airlines by default, each older pack its own brand', async () => {
+  assert.match(buildStory(DEFAULT_CAST).intro, /Mock shows the whole path for the AirGuard Airlines agent \(passenger-chat-agent\), including the ways it breaks/);
+  await withServer(async (url) => {
+    assert.match((await (await fetch(`${url}/api/scenarios`)).json()).intro, /for the AirGuard Airlines agent/);
+    for (const [v, brand] of [['retail', 'Northwind Retail'], ['health', 'Contoso Health'], ['finance', 'Fabrikam Bank']]) {
+      const intro = (await (await fetch(`${url}/api/scenarios?vertical=${v}`)).json()).intro;
+      assert.ok(intro.includes(`for the ${brand} agent`), v); assert.ok(!/AirGuard|\{\{/.test(intro), v);
+    }
+  });
+});
+
 test('AirGuard Airlines is the default: a fresh run is the airlines pack, an unknown vertical falls back to it', async () => {
   assert.equal(DEFAULT_VERTICAL, 'airlines'); assert.equal(DEFAULT_CAST.castBrand, 'AirGuard Airlines'); assert.equal(DEFAULT_CAST.castHost, 'airguard');
   assert.equal(loadCast(undefined).castBrand, 'AirGuard Airlines'); assert.equal(loadCast(undefined, 'nope').castBrand, 'AirGuard Airlines');
