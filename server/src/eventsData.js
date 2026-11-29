@@ -3,7 +3,7 @@
 // Hosts in this file are placeholders or .example only. Nothing here names a real tenant, host or cluster.
 
 export const TITLE = 'PingOne Events Lab';
-export const INTRO = 'See what PingOne tells you about itself: a webhook subscription delivers activity events to this app, the page shows them, and each one can also be forwarded to your Elasticsearch or OpenSearch so Kibana can chart it. Mock shows the whole path, including the ways it breaks, with nothing leaving this machine.';
+export const INTRO = 'See what PingOne tells you about itself: a webhook subscription delivers activity events to this app, the page shows them, and each one can also be forwarded to your Elasticsearch or OpenSearch so Kibana can chart it. Mock shows the whole path for the {{castBrand}} agent ({{castClientId}}), including the ways it breaks, with nothing leaving this machine.';
 export const BANNER = 'SIMULATED: synthetic PingOne events, a pretend webhook subscription and a pretend cluster. Nothing here is sent to PingOne or to any Elasticsearch or OpenSearch cluster.';
 export const REAL_BANNER = 'REAL: events PingOne delivered to this app, and what you pulled read-only from the PingOne API. Forwarding to your cluster is a WRITE to a system you own and stays OFF until you turn it on. Real forwarding is UNVERIFIED against a live cluster.';
 export const TOKEN_LABEL = 'MOCK events and MOCK identifiers: for education, never real product output';
