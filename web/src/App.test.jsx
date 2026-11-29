@@ -138,14 +138,16 @@ describe("shell and rule 19 toggle", () => {
     const modal = await screen.findByTestId("mode-modal");
     expect(modal).toHaveAttribute("data-mode", "real");
     expect(modal).toHaveTextContent(/REAL/);
+    expect(modal).toHaveTextContent(/PingOne delivered to this app's webhook \(when PingOne can reach it\)/);
+    expect(modal).toHaveTextContent(/the scenarios work only in Mock and the diagrams use example values/);
     expect(modal).toHaveTextContent(/Forwarding to your cluster stays OFF until you turn it on, and is UNVERIFIED against a live cluster/);
   });
-  it("when both calls fail, the modal says MOCK, the safe thing", async () => {
+  it("when both calls fail, no modal is shown: the mode is not known", async () => {
     const dead = async () => ({ ok: false, status: 500, json: async () => ({}) });
     override["/api/info"] = dead; override["/api/scenarios"] = dead;
     render(<App />);
-    expect(await screen.findByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
-    expect(screen.getByTestId("mode-modal")).toHaveTextContent(/Everything here is simulated/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Could not read the app/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
 });
 
