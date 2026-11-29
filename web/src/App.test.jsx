@@ -382,6 +382,7 @@ describe("setup, pipeline, talk track, presenter", () => {
     await nav("Talk track");
     expect(screen.getByTestId("talk-track")).toHaveTextContent("Everything is simulated.");
     await nav("Events");
+    await userEvent.click(screen.getByTestId("mode-modal-ok")); // the open modal owns the keyboard
     await userEvent.keyboard("p");
     expect(await screen.findByTestId("presenter-say")).toHaveTextContent("Everything is simulated.");
     expect(document.querySelector(".app--presenter")).not.toBeNull();
