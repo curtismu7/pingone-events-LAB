@@ -6,6 +6,7 @@ import Setup from "./components/Setup";
 import DiagramTab from "./components/DiagramTab";
 import TalkTrack from "./components/TalkTrack";
 import VerifyMark from "./components/VerifyMark.jsx";
+import ShelfLink from "./components/ShelfLink.jsx";
 import TopMenu, { applyFontSize } from "./top-menu/TopMenu";
 import ModeModal from "./mode-modal/ModeModal.jsx";
 import { getJson, resetWorkspace, setMode } from "./api";
@@ -113,6 +114,7 @@ export default function App() {
             version={info?.version || null}
             onReset={reset}
           >
+            <ShelfLink />
             <VerifyMark id="pingone-events-lab" />
           </TopMenu>
         </span>
