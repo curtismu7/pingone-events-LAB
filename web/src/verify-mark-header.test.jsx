@@ -3,8 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import App from "./App";
 
 // The header shows this lab's own Verified / In progress mark, read from the same /api/shelf call the lab-proxy sends to the shelf (the shelf lists every
-// demo with its mark). The lab's own /api/shelf has only { shelfUrl }, so there is no mark when it is opened on its own port. The lab has no Shelf link,
-// so the badge sits in TopMenu's children slot.
+// demo with its mark). The lab's own /api/shelf has only { shelfUrl }, so there is no mark when it is opened on its own port. The badge sits in TopMenu's
+// children slot, after the Shelf link.
 const mark = (status, label, extra = {}) => ({ status, label, note: "", updatedAt: "2026-11-15", source: "shipped", ...extra });
 function withShelf(payload) {
   const res = (body, status = 200) => ({ ok: status < 400, status, headers: { get: () => "application/json" }, json: async () => body, text: async () => JSON.stringify(body) });
