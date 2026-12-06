@@ -16,7 +16,7 @@ It is the standalone version of the PingOne events page in AI-DEMO2 (read-only s
 - **Pipeline**, **Setup** (the PingOne console fields, the Management API shape, the index template, a Kibana how-to, labelled facts) and **Talk track**.
 
 ## The story
-The default story is **AirGuard Airlines** (a fictional airline; client `passenger-chat-agent`, host `airguard`), the `airlines` vertical. The `retail` (Northwind Retail), `health` (Contoso Health) and `finance` (Fabrikam Bank) packs stay in the Vertical selector, and a saved config that names one still works. An unknown vertical falls back to `airlines`. `customer.config.example.json` shows the four cast values you can override.
+The default story is **PingAir Airlines** (short name PingAir; a fictional airline; client `passenger-chat-agent`, host `pingair`), the `airlines` vertical. The name comes from `server/src/brand/airlineBrand.js`, a byte-for-byte copy of the family's shared brand file (AI-DEMO-Standalone `shared/brand/`, pinned by `brand.sha256`; never edit the copy, re-copy it). The `retail` (Northwind Retail), `health` (Contoso Health) and `finance` (Fabrikam Bank) packs stay in the Vertical selector, and a saved config that names one still works. An unknown vertical falls back to `airlines`. `customer.config.example.json` shows the four cast values you can override. A `customer.config.json` of your own wins over the default: if yours still sets `cast.brand` to an older airline name (for example AirGuard Airlines), delete that line (or the file) to get PingAir Airlines back.
 
 ## Run it
 ```sh
