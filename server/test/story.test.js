@@ -13,6 +13,10 @@ import { MOCK_SCENARIO_IDS, handWritten, scenarioActivities } from '../src/mockE
 import { buildBulkBody } from '../src/sinks/elasticsearch.js';
 import { parseDelivery } from '../src/eventParser.js';
 import { withServer } from './helpers.js';
+import { AIRLINE, RETIRED_AIRLINE_NAMES, findRetiredNames } from '../src/brand/airlineBrand.js';
+
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const BRAND = esc(AIRLINE.name);
 
 const text = JSON.stringify(rawStory());
 
@@ -40,31 +44,31 @@ test('rule 10 covers the diagram files too: every {{token}} in server/diagrams/*
 test('the story uses its cast: each vertical changes the names in the lessons, and no token survives', () => {
   const retail = JSON.stringify(buildStory(VERTICALS.retail)); const health = JSON.stringify(buildStory(VERTICALS.health));
   assert.notEqual(retail, health); assert.ok(retail.includes('Northwind Retail')); assert.ok(health.includes('Contoso Health'));
-  const airlines = JSON.stringify(buildStory(VERTICALS.airlines)); assert.ok(airlines.includes('AirGuard Airlines')); assert.notEqual(airlines, retail);
+  const airlines = JSON.stringify(buildStory(VERTICALS.airlines)); assert.ok(airlines.includes(AIRLINE.name)); assert.notEqual(airlines, retail);
   for (const s of [retail, health, airlines, JSON.stringify(buildStory(VERTICALS.finance))]) assert.ok(!/\{\{/.test(s));
 });
 
 // Old brands that must never show in the airline run (the three older packs, and the earlier airline name). The packs themselves may name them.
 const RETIRED = /Northwind|Fabrikam|Contoso|Harbor|Vellum|Meridian Air|orders-agent|claims-agent|payments-agent/i;
-test('the page intro (shown under the page title) names the customer: AirGuard Airlines by default, each older pack its own brand', async () => {
-  assert.match(buildStory(DEFAULT_CAST).intro, /Mock shows the whole path for the AirGuard Airlines agent \(passenger-chat-agent\), including the ways it breaks/);
+test('the page intro (shown under the page title) names the customer: the shared airline brand by default, each older pack its own brand', async () => {
+  assert.match(buildStory(DEFAULT_CAST).intro, new RegExp(`Mock shows the whole path for the ${BRAND} agent \\(passenger-chat-agent\\), including the ways it breaks`));
   await withServer(async (url) => {
-    assert.match((await (await fetch(`${url}/api/scenarios`)).json()).intro, /for the AirGuard Airlines agent/);
+    assert.match((await (await fetch(`${url}/api/scenarios`)).json()).intro, new RegExp(`for the ${BRAND} agent`));
     for (const [v, brand] of [['retail', 'Northwind Retail'], ['health', 'Contoso Health'], ['finance', 'Fabrikam Bank']]) {
       const intro = (await (await fetch(`${url}/api/scenarios?vertical=${v}`)).json()).intro;
-      assert.ok(intro.includes(`for the ${brand} agent`), v); assert.ok(!/AirGuard|\{\{/.test(intro), v);
+      assert.ok(intro.includes(`for the ${brand} agent`), v); assert.ok(!intro.includes(AIRLINE.shortName) && !/\{\{/.test(intro), v); assert.deepEqual(findRetiredNames(intro), [], v);
     }
   });
 });
 
-test('AirGuard Airlines is the default: a fresh run is the airlines pack, an unknown vertical falls back to it', async () => {
-  assert.equal(DEFAULT_VERTICAL, 'airlines'); assert.equal(DEFAULT_CAST.castBrand, 'AirGuard Airlines'); assert.equal(DEFAULT_CAST.castHost, 'airguard');
-  assert.equal(loadCast(undefined).castBrand, 'AirGuard Airlines'); assert.equal(loadCast(undefined, 'nope').castBrand, 'AirGuard Airlines');
+test('the shared airline brand (AIRLINE.name) is the default: a fresh run is the airlines pack, an unknown vertical falls back to it', async () => {
+  assert.equal(DEFAULT_VERTICAL, 'airlines'); assert.equal(DEFAULT_CAST.castBrand, AIRLINE.name); assert.equal(DEFAULT_CAST.castHost, AIRLINE.host);
+  assert.equal(loadCast(undefined).castBrand, AIRLINE.name); assert.equal(loadCast(undefined, 'nope').castBrand, AIRLINE.name);
   assert.equal(loadCast(undefined, 'retail').castBrand, 'Northwind Retail', 'a saved retail choice still works');
   await withServer(async (url) => {
     for (const q of ['', '?vertical=nope', '?vertical=airlines']) {
       const s = await (await fetch(`${url}/api/scenarios${q}`)).json();
-      assert.equal(s.cast.castBrand, 'AirGuard Airlines', q); assert.equal(s.cast.castClientId, 'passenger-chat-agent', q);
+      assert.equal(s.cast.castBrand, AIRLINE.name, q); assert.equal(s.cast.castClientId, 'passenger-chat-agent', q);
     }
     const r = await (await fetch(`${url}/api/scenarios?vertical=retail`)).json(); assert.equal(r.cast.castBrand, 'Northwind Retail');
   });
@@ -74,8 +78,13 @@ test('no old brand leaks into the airline run: story, talk track, diagram and ev
   const cast = VERTICALS.airlines;
   const rendered = [JSON.stringify(buildStory(cast)), renderTalkTrackMarkdown(cast), ...DIAGRAM_NAMES.map((n) => JSON.stringify(buildDiagram(cast, n))),
     ...MOCK_SCENARIO_IDS.map((id) => JSON.stringify(scenarioActivities(id, cast, { seq: 1, now: 0 }))), JSON.stringify(handWritten(cast))].join('\n');
-  assert.ok(rendered.includes('AirGuard Airlines') && rendered.includes('passenger-chat-agent'));
+  assert.ok(rendered.includes(AIRLINE.name) && rendered.includes('passenger-chat-agent'));
   assert.deepEqual(rendered.match(RETIRED), null);
+  assert.deepEqual(findRetiredNames(rendered), [], 'no retired airline name (shared list) in the rendered airline run');
+  // the generated files (content pack and talk track) are the airline run too
+  const root = new URL('../../', import.meta.url);
+  for (const f of ['content-pack.json', 'docs/talk-track.md']) assert.deepEqual(findRetiredNames(fs.readFileSync(new URL(f, root), 'utf8')), [], f);
+  assert.deepEqual(findRetiredNames(`${rendered} ${RETIRED_AIRLINE_NAMES[0]}`), [RETIRED_AIRLINE_NAMES[0]], 'the shared check can fail');
   // the check can fail: the retail run does trip it
   assert.ok(RETIRED.test(JSON.stringify(buildStory(VERTICALS.retail))));
   assert.ok(!/@|:\/\//.test(Object.values(cast).join(' ')) && scanHosts(JSON.stringify(buildStory(cast))).length === 0);
@@ -163,6 +172,21 @@ test('customer.config overrides only the four cast values and is sanitised', () 
   const c = loadCast(f, 'health');
   assert.ok(!/‮/.test(c.castBrand)); assert.equal(c.castAgentId, 'my-agent'); assert.equal(c.castClientId, VERTICALS.health.castClientId); assert.equal(c.castHost, VERTICALS.health.castHost);
   assert.deepEqual(loadCast('/nonexistent.json'), DEFAULT_CAST);
+});
+
+test('a colleague\'s customer.config.json brand override (even a retired airline name) keeps winning over the shared brand', async () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pev-cfg-')), 'customer.config.json');
+  fs.writeFileSync(f, JSON.stringify({ cast: { brand: RETIRED_AIRLINE_NAMES[0] } }));
+  assert.equal(loadCast(f).castBrand, RETIRED_AIRLINE_NAMES[0]);
+  await withServer(async (url) => {
+    const s = await (await fetch(`${url}/api/scenarios`)).json();
+    assert.equal(s.cast.castBrand, RETIRED_AIRLINE_NAMES[0]); assert.ok(s.intro.includes(`for the ${RETIRED_AIRLINE_NAMES[0]} agent`));
+  }, { configFile: f });
+});
+
+test('customer.config.example.json (JSON, cannot import) names the shared brand and host', () => {
+  const ex = JSON.parse(fs.readFileSync(new URL('../../customer.config.example.json', import.meta.url), 'utf8'));
+  assert.equal(ex.cast.brand, AIRLINE.name); assert.equal(ex.cast.host, AIRLINE.host);
 });
 
 test('GET /api/scenarios, /api/diagram and /api/setup serve the story, the diagram and the Setup data (placeholders only)', async () => {
